@@ -23,3 +23,6 @@ export type CellState =
   | 'STALE'
   | 'RESTRICTED'
   | 'FAILED';
+
+export * from './types.js';
+export * from './lexorank.js';

@@ -1,0 +1,26 @@
+zi_company_id,company_name,domain,contact_name,job_title,email,industry,country,dnc_flag
+ZI-100001,Acme Cloud Systems,acmecloud.io,Sarah Jenkins,VP of Engineering,sarah.jenkins@acmecloud.io,Cloud Software,United States,false
+ZI-100001,Acme Cloud Systems,acmecloud.io,Marcus Vance,Director of DevOps,marcus.vance@acmecloud.io,Cloud Software,United States,false
+ZI-100001,Acme Cloud Systems,acmecloud.io,Priya Nair,Chief Revenue Officer,priya.nair@acmecloud.io,Cloud Software,United States,false
+ZI-100002,StripeFlow Payments,stripeflow.com,David Chen,CTO,david.chen@stripeflow.com,FinTech,United States,false
+ZI-100002,StripeFlow Payments,stripeflow.com,Elena Rostova,Head of Data Platform,elena.rostova@stripeflow.com,FinTech,United States,false
+ZI-100003,Nordic BioLabs,nordicbiolabs.se,Lukas Lindqvist,VP of Research,lukas.lindqvist@nordicbiolabs.se,Biotechnology,Sweden,true
+ZI-100003,Nordic BioLabs,nordicbiolabs.se,Freja Holm,IT Security Lead,freja.holm@nordicbiolabs.se,Biotechnology,Sweden,false
+ZI-100004,Vertex Logistics AI,vertexlogistics.ai,Carlos Mendez,Chief Operating Officer,carlos.mendez@vertexlogistics.ai,Supply Chain,United States,false
+ZI-100004,Vertex Logistics AI,vertexlogistics.ai,Hannah Brooks,VP of Product,hannah.brooks@vertexlogistics.ai,Supply Chain,United States,false
+ZI-100004,Vertex Logistics AI,vertexlogistics.ai,Kevin Park,Staff Data Engineer,kevin.park@vertexlogistics.ai,Supply Chain,United States,false
+ZI-100005,Helios Cyber Defense,helioscyber.com,Rachel Kim,CISO,rachel.kim@helioscyber.com,Cybersecurity,United Kingdom,false
+ZI-100005,Helios Cyber Defense,helioscyber.com,Oliver Grant,VP of Sales,oliver.grant@helioscyber.com,Cybersecurity,United Kingdom,false
+ZI-100006,Quantum HealthTech,quantumhealth.io,Amara Okafor,Chief Medical Officer,amara.okafor@quantumhealth.io,Healthcare Tech,United States,false
+ZI-100006,Quantum HealthTech,quantumhealth.io,Noah Patel,Director of Analytics,noah.patel@quantumhealth.io,Healthcare Tech,United States,false
+ZI-100007,Alpen Robotics GmbH,alpenrobotics.de,Stefan Weber,Managing Director,stefan.weber@alpenrobotics.de,Robotics,Germany,true
+ZI-100007,Alpen Robotics GmbH,alpenrobotics.de,Clara Fischer,Head of Procurement,clara.fischer@alpenrobotics.de,Robotics,Germany,false
+ZI-100008,Cobalt Data Warehouse,cobaltdata.dev,Liam O'Connor,Co-Founder & CEO,liam.oconnor@cobaltdata.dev,Data Infrastructure,Ireland,false
+ZI-100008,Cobalt Data Warehouse,cobaltdata.dev,Maya Lin,VP of Customer Success,maya.lin@cobaltdata.dev,Data Infrastructure,Ireland,false
+ZI-100008,Cobalt Data Warehouse,cobaltdata.dev,Jordan Taylor,Principal Architect,jordan.taylor@cobaltdata.dev,Data Infrastructure,Ireland,false
+ZI-100009,Pacific Retail Cloud,pacificretail.co,Kenji Sato,VP of E-Commerce,kenji.sato@pacificretail.co,Retail Tech,Japan,false
+ZI-100009,Pacific Retail Cloud,pacificretail.co,Yuki Tanaka,Director of Engineering,yuki.tanaka@pacificretail.co,Retail Tech,Japan,false
+ZI-100010,Meridian Energy Grid,meridianenergy.com,Aisha Al-Mansoor,Chief Digital Officer,aisha.almansoor@meridianenergy.com,Clean Energy,United States,false
+ZI-100010,Meridian Energy Grid,meridianenergy.com,Daniel Foster,Head of Cloud Ops,daniel.foster@meridianenergy.com,Clean Energy,United States,false
+ZI-100011,Vanguard FinOps,vanguardfinops.io,Sofia Rossi,VP of Finance,sofia.rossi@vanguardfinops.io,FinTech,Italy,true
+ZI-100012,Atlas B2B Intent,atlasintent.com,Arjun Mehta,VP of Growth,arjun.mehta@atlasintent.com,Sales Intelligence,India,false

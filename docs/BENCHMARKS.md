@@ -10,7 +10,7 @@ All measurements are recorded locally on:
 
 | Service | Image | Memory Limit | Measured Idle RAM | Port |
 | --- | --- | --- | --- | --- |
-| PostgreSQL 16 | `postgres:16-alpine` | 1 GB | _pending verification_ | `5432` |
+| PostgreSQL 16 | `postgres:16-alpine` | 1 GB | _pending verification_ | `5433` |
 | Redis 7 | `redis:7-alpine` | 640 MB (`512mb` maxmemory) | _pending verification_ | `6379` |
 | Elasticsearch 8 | `elasticsearch:8.15.0` | 2 GB (`-Xms1g -Xmx1g`) | _pending verification_ | `9200` |
 | Redpanda | `redpanda:v24.2.7` | 768 MB (`512M` engine) | _pending verification_ | `19092` |

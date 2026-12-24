@@ -6,7 +6,8 @@ services:
     image: postgres:16-alpine
     container_name: rsd-postgres
     ports:
-      - "5432:5432"
+      # Mapped to host 5433 so it never collides with a local macOS Postgres on 5432
+      - "5433:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sheetadmin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sheetpass}

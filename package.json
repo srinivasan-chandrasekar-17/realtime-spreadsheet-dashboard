@@ -17,10 +17,20 @@
     "infra:ps": "docker compose ps",
     "topics:init": "bash scripts/init-topics.sh",
     "topics:list": "docker compose exec redpanda rpk topic list",
-    "typecheck": "npm run --workspaces --if-present typecheck"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed-200k.ts",
+    "build:shared": "npm run -w @rsd/shared build",
+    "typecheck": "npm run build:shared && npm run --workspaces --if-present typecheck"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "pg": "^8.13.1",
+    "pg-copy-streams": "^6.0.6"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   }
 }
