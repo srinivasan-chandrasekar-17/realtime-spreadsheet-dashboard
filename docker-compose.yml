@@ -1,0 +1,130 @@
+# Local Production-Grade Infrastructure tuned for 16 GB Apple M1 Pro MacBook Pro
+# Total container memory ceiling: ~4.6 GB (leaves plenty of headroom inside a 6-8 GB Docker VM)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rsd-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sheetadmin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sheetpass}
+      POSTGRES_DB: ${POSTGRES_DB:-spreadsheet_db}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./infra/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    # Load our SSD + JSONB-tuned config instead of Postgres defaults
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sheetadmin} -d ${POSTGRES_DB:-spreadsheet_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: rsd-redis
+    ports:
+      - "6379:6379"
+    # WHY volatile-lru (not allkeys-lru)?
+    # B2B company dedup cache keys have TTLs and can safely evict under memory pressure,
+    # whereas persistent control keys (job PAUSE/CANCEL flags, live KPI counters) have NO TTL
+    # and must NEVER be silently evicted.
+    command:
+      - redis-server
+      - --maxmemory
+      - 512mb
+      - --maxmemory-policy
+      - volatile-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    mem_limit: 640m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: rsd-elasticsearch
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.ml.enabled=false
+      # WHY lock -Xms1g -Xmx1g?
+      # Setting min == max heap prevents JVM heap-resize GC pauses and caps ES memory on a 16 GB laptop.
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -qE 'green|yellow'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    container_name: rsd-redpanda
+    ports:
+      # Host apps (apps/api, apps/workers) connect via localhost:19092
+      - "19092:19092"
+      # Redpanda Admin API
+      - "19644:9644"
+    # WHY Redpanda instead of Apache Kafka?
+    # C++ Raft engine with zero JVM overhead (~300 MB RAM vs ~1.5+ GB for Kafka+KRaft),
+    # while remaining 100% wire-compatible with KafkaJS clients.
+    command:
+      - redpanda
+      - start
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --overprovisioned
+      - --node-id
+      - "0"
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr
+      - internal://0.0.0.0:8082
+      - --advertise-pandaproxy-addr
+      - internal://redpanda:8082
+      - --rpc-addr
+      - 0.0.0.0:33145
+      - --advertise-rpc-addr
+      - redpanda:33145
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v2.7.2
+    container_name: rsd-redpanda-console
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    mem_limit: 256m
+
+volumes:
+  pg_data:
+  es_data:
+  redpanda_data:

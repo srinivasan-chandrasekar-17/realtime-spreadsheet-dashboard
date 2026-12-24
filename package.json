@@ -1,0 +1,26 @@
+{
+  "name": "realtime-spreadsheet-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real-Time 200k-Row Live B2B Spreadsheet & Analytics Dashboard",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "infra:reset": "docker compose down -v",
+    "infra:ps": "docker compose ps",
+    "topics:init": "bash scripts/init-topics.sh",
+    "topics:list": "docker compose exec redpanda rpk topic list",
+    "typecheck": "npm run --workspaces --if-present typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.3"
+  }
+}

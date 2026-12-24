@@ -1,0 +1,12 @@
+{
+  "name": "@rsd/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rsd/shared": "0.1.0"
+  }
+}
