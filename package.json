@@ -19,6 +19,9 @@
     "topics:list": "docker compose exec redpanda rpk topic list",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed-200k.ts",
+    "es:init": "tsx scripts/init-es-index.ts",
+    "es:sync": "tsx scripts/sync-es-200k.ts",
+    "es:bench": "tsx scripts/benchmark-search.ts",
     "build:shared": "npm run -w @rsd/shared build",
     "typecheck": "npm run build:shared && npm run --workspaces --if-present typecheck"
   },

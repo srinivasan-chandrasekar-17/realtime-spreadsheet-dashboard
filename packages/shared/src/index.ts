@@ -26,3 +26,4 @@ export type CellState =
 
 export * from './types.js';
 export * from './lexorank.js';
+export * from './search.js';

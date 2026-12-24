@@ -1,0 +1,65 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "refresh_interval": "1s"
+  },
+  "mappings": {
+    "dynamic": false,
+    "properties": {
+      "sheet_id": { "type": "keyword" },
+      "row_id": { "type": "keyword" },
+      "row_index": { "type": "integer" },
+      "bucket_id": { "type": "short" },
+      "dnc_flag": { "type": "boolean" },
+      "version": { "type": "long" },
+
+      "_all_text": { "type": "text" },
+      "overflow": { "type": "flattened" },
+
+      "s_01": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_02": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_03": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_04": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_05": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_06": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_07": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_08": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_09": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_10": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_11": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_12": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_13": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_14": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_15": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_16": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_17": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_18": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_19": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+      "s_20": { "type": "keyword", "fields": { "text": { "type": "text" } } },
+
+      "n_01": { "type": "double" },
+      "n_02": { "type": "double" },
+      "n_03": { "type": "double" },
+      "n_04": { "type": "double" },
+      "n_05": { "type": "double" },
+      "n_06": { "type": "double" },
+      "n_07": { "type": "double" },
+      "n_08": { "type": "double" },
+      "n_09": { "type": "double" },
+      "n_10": { "type": "double" },
+
+      "d_01": { "type": "date" },
+      "d_02": { "type": "date" },
+      "d_03": { "type": "date" },
+      "d_04": { "type": "date" },
+      "d_05": { "type": "date" },
+
+      "b_01": { "type": "boolean" },
+      "b_02": { "type": "boolean" },
+      "b_03": { "type": "boolean" },
+      "b_04": { "type": "boolean" },
+      "b_05": { "type": "boolean" }
+    }
+  }
+}
