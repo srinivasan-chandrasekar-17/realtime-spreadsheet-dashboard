@@ -24,6 +24,7 @@
     "es:bench": "tsx scripts/benchmark-search.ts",
     "verify:step4": "tsx scripts/verify-step4.ts",
     "verify:step5": "tsx scripts/verify-step5.ts",
+    "verify:step6": "tsx scripts/verify-step6.ts",
     "workers:dev": "tsx apps/workers/src/index.ts",
     "build:shared": "npm run -w @rsd/shared build",
     "typecheck": "npm run build:shared && npm run --workspaces --if-present typecheck"
