@@ -25,20 +25,27 @@
     "verify:step4": "tsx scripts/verify-step4.ts",
     "verify:step5": "tsx scripts/verify-step5.ts",
     "verify:step6": "tsx scripts/verify-step6.ts",
+    "verify:step7": "tsx scripts/verify-step7.ts",
+    "api:dev": "tsx apps/api/src/index.ts",
     "workers:dev": "tsx apps/workers/src/index.ts",
     "build:shared": "npm run -w @rsd/shared build",
     "typecheck": "npm run build:shared && npm run --workspaces --if-present typecheck"
   },
   "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "@fastify/websocket": "^11.0.1",
     "dotenv": "^16.4.5",
+    "fastify": "^5.1.0",
     "ioredis": "^5.4.1",
     "kafkajs": "^2.2.4",
     "pg": "^8.13.1",
-    "pg-copy-streams": "^6.0.6"
+    "pg-copy-streams": "^6.0.6",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.10",
+    "@types/ws": "^8.5.13",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   }

@@ -29,3 +29,4 @@ export * from './lexorank.js';
 export * from './search.js';
 export * from './events.js';
 export * from './analytics.js';
+export * from './ws.js';
