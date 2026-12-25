@@ -180,6 +180,138 @@ export class WorkerRowStore {
       client.release();
     }
   }
+
+  /**
+   * Batch-commits a slice of enriched cells (e.g. 25 rows) in ONE Postgres transaction.
+   * WHY? Avoids 25 concurrent transactions contending on the single `sheets(sheet_id)` version
+   * row lock and keeps P0 viewport enrichment well under the <1s SLA!
+   */
+  async upsertEnrichedBatch(
+    items: UpsertEnrichedParams[]
+  ): Promise<{ appliedCount: number; skippedCount: number }> {
+    if (items.length === 0) return { appliedCount: 0, skippedCount: 0 };
+
+    const sheetId = items[0].sheetId;
+    const client = await this.pool.connect();
+    let appliedCount = 0;
+    let skippedCount = 0;
+
+    try {
+      await client.query('BEGIN');
+
+      // Consistent lock ordering (sheet_rows ORDER BY row_id ASC -> sheets) prevents AB-BA deadlocks
+      const rowIds = items.map((i) => i.rowId);
+      const existingRes = await client.query(
+        `SELECT row_id, cell_states, dnc_flag
+         FROM sheet_rows
+         WHERE sheet_id = $1 AND row_id = ANY($2::uuid[])
+         ORDER BY row_id ASC
+         FOR UPDATE`,
+        [sheetId, rowIds]
+      );
+
+      // Single version bump for the whole batch (eliminates hot-row lock contention on `sheets`)
+      const verRes = await client.query(
+        `UPDATE sheets
+         SET version = version + 1, updated_at = NOW()
+         WHERE sheet_id = $1
+         RETURNING version`,
+        [sheetId]
+      );
+      const newVersion = Number(verRes.rows[0].version);
+      const existingMap = new Map<
+        string,
+        { cellStates: Record<string, string>; dncFlag: boolean }
+      >(
+        existingRes.rows.map((r) => [
+          String(r.row_id),
+          { cellStates: r.cell_states ?? {}, dncFlag: Boolean(r.dnc_flag) },
+        ])
+      );
+
+      for (const params of items) {
+        const existing = existingMap.get(params.rowId);
+        if (!existing) {
+          skippedCount++;
+          continue;
+        }
+        const currentState = existing.cellStates[params.columnId];
+        if (currentState === 'DONE' || currentState === 'RESTRICTED') {
+          skippedCount++;
+          continue;
+        }
+
+        const effectiveState: CellState = existing.dncFlag
+          ? 'RESTRICTED'
+          : params.state;
+        const effectiveCredits =
+          effectiveState === 'RESTRICTED' ? 0 : params.creditsToCharge;
+        const effectiveValue =
+          effectiveState === 'RESTRICTED' ? null : params.value;
+
+        if (effectiveCredits > 0) {
+          const idempotencyKey = `${params.jobId}:${params.sheetId}:${params.rowId}:${params.columnId}`;
+          await client.query(
+            `INSERT INTO credit_ledger
+               (idempotency_key, tenant_id, sheet_id, row_id, column_id, credits_charged)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (idempotency_key) DO NOTHING`,
+            [
+              idempotencyKey,
+              params.tenantId,
+              params.sheetId,
+              params.rowId,
+              params.columnId,
+              effectiveCredits,
+            ]
+          );
+        }
+
+        await client.query(
+          `UPDATE sheet_rows
+           SET cells = cells || $3::jsonb,
+               cell_states = cell_states || $4::jsonb,
+               version = $5,
+               updated_at = NOW()
+           WHERE sheet_id = $1 AND row_id = $2`,
+          [
+            params.sheetId,
+            params.rowId,
+            JSON.stringify({ [params.columnId]: effectiveValue }),
+            JSON.stringify({ [params.columnId]: effectiveState }),
+            newVersion,
+          ]
+        );
+
+        await client.query(
+          `INSERT INTO outbox_events (sheet_id, row_id, event_type, payload)
+           VALUES ($1, $2, 'CELL_ENRICHED', $3::jsonb)`,
+          [
+            params.sheetId,
+            params.rowId,
+            JSON.stringify({
+              sheetId: params.sheetId,
+              rowId: params.rowId,
+              columnId: params.columnId,
+              value: effectiveValue,
+              state: effectiveState,
+              version: newVersion,
+            }),
+          ]
+        );
+
+        appliedCount++;
+      }
+
+      await client.query('COMMIT');
+      return { appliedCount, skippedCount };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
 }
 
 function mapRow(r: Record<string, unknown>): SheetRow {

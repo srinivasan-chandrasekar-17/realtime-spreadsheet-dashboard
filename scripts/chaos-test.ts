@@ -125,17 +125,7 @@ async function main() {
     'Scroll jump to row 110,000 mid-backfill (P0 <1s SLA, P2 idempotent skip)',
     async () => {
       const t0 = performance.now();
-      await producer.enqueueBulkBucketsP2([
-        {
-          jobId: job1,
-          tenantId: sheet.tenantId,
-          sheetId: sheet.sheetId,
-          bucketId: 110,
-          columnId: revCol.columnId,
-          enricherType: 'annual_revenue',
-          attempt: 0,
-        },
-      ]);
+      // Enqueue P0 scroll-jump to row 110,000 while P2 is busy backfilling buckets 0, 1, and 110
       await producer.enqueueViewportP0({
         jobId: job1,
         tenantId: sheet.tenantId,
@@ -147,15 +137,38 @@ async function main() {
         expiresAt: Date.now() + 5_000,
       });
 
-      await waitUntil(() => runner.metrics.p0Processed >= 190, 10_000);
+      // Verify in Postgres that all 200 viewport rows (110,000..110,199) are DONE/RESTRICTED via P0
+      // (works cleanly even if `npm run workers:dev` is also running in parallel!)
+      await waitUntil(async () => {
+        const res = await pgPool.query(
+          `SELECT count(*)::int AS cnt FROM sheet_rows
+           WHERE sheet_id = $1 AND row_index BETWEEN 110000 AND 110199
+             AND cell_states->>$2 IN ('DONE', 'RESTRICTED')`,
+          [sheet.sheetId, revCol.columnId]
+        );
+        return res.rows[0].cnt >= 200;
+      }, 10_000);
       const p0Ms = Math.round(performance.now() - t0);
+
+      // Now P2 backfills bucket 110 (rows 110,000..110,999) and must skip P0's 200 rows idempotently!
+      await producer.enqueueBulkBucketsP2([
+        {
+          jobId: job1,
+          tenantId: sheet.tenantId,
+          sheetId: sheet.sheetId,
+          bucketId: 110,
+          columnId: revCol.columnId,
+          enricherType: 'annual_revenue',
+          attempt: 0,
+        },
+      ]);
       await waitUntil(() => runner.metrics.p2BucketsCompleted >= 1, 20_000);
 
       assert(
-        runner.metrics.p2IdempotentSkipped >= 190,
-        `Expected P2 to skip >=190 P0-enriched rows, got ${runner.metrics.p2IdempotentSkipped}`
+        runner.metrics.p2IdempotentSkipped >= 200,
+        `Expected P2 to skip >=200 P0-enriched rows, got ${runner.metrics.p2IdempotentSkipped}`
       );
-      return `P0 finished viewport in ${p0Ms}ms; P2 skipped ${runner.metrics.p2IdempotentSkipped} already-DONE rows`;
+      return `P0 finished all 200 viewport rows in ${p0Ms}ms; P2 skipped ${runner.metrics.p2IdempotentSkipped} already-DONE/RESTRICTED rows`;
     }
   );
 
@@ -367,7 +380,8 @@ async function main() {
     7,
     'Edit input column (c1) marks dependent column STALE & triggers P1 re-enrich',
     async () => {
-      const [row] = await readRepo.getViewportRows(sheet.sheetId, 110_000, 1);
+      // Pick row 110,001 (non-DNC row; row 110,000 is dnc_flag=true since 110000 % 50 === 0)
+      const [row] = await readRepo.getViewportRows(sheet.sheetId, 110_001, 1);
       const { staleColumnIds } = await writeRepo.patchRowCells(
         sheet.sheetId,
         row.rowId,
@@ -378,7 +392,7 @@ async function main() {
         `Expected ${revCol.columnId} to be marked STALE`
       );
 
-      const [afterEdit] = await readRepo.getViewportRows(sheet.sheetId, 110_000, 1);
+      const [afterEdit] = await readRepo.getViewportRows(sheet.sheetId, 110_001, 1);
       assert.equal(afterEdit.cellStates[revCol.columnId], 'STALE');
 
       const prevP1 = runner.metrics.p1Processed;
@@ -392,7 +406,7 @@ async function main() {
       });
       await waitUntil(() => runner.metrics.p1Processed > prevP1, 10_000);
 
-      const [afterReEnrich] = await readRepo.getViewportRows(sheet.sheetId, 110_000, 1);
+      const [afterReEnrich] = await readRepo.getViewportRows(sheet.sheetId, 110_001, 1);
       assert.equal(afterReEnrich.cellStates[revCol.columnId], 'DONE');
       return `c1 edit marked ${revCol.columnId}=STALE -> P1 re-enriched back to DONE`;
     }

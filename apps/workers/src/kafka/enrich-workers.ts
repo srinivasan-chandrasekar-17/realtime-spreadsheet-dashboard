@@ -73,11 +73,26 @@ export class EnrichWorkerRunner {
   }
 
   async start(): Promise<void> {
+    const waitJoined = (consumer: Consumer) =>
+      new Promise<void>((resolve) => {
+        const remove = consumer.on(consumer.events.GROUP_JOIN, () => {
+          remove();
+          resolve();
+        });
+      });
+
+    const p0Joined = waitJoined(this.p0Consumer);
+    const p1Joined = waitJoined(this.p1Consumer);
+    const p2Joined = waitJoined(this.p2Consumer);
+
     await Promise.all([
       this.startP0(),
       this.startP1(),
       this.startP2(),
     ]);
+
+    // Wait until Redpanda finishes initial partition assignment for all 3 lanes
+    await Promise.all([p0Joined, p1Joined, p2Joined]);
   }
 
   async stop(): Promise<void> {
@@ -113,15 +128,19 @@ export class EnrichWorkerRunner {
           msg.endIndex
         );
 
-        // Enrich visible 200 rows in bounded parallel chunks of 25 for <1s SLA
+        // Enrich visible 200 rows in bounded parallel chunks of 25, then batch-commit each chunk in 1 TX
         const CONCURRENCY = 25;
         for (let i = 0; i < rows.length; i += CONCURRENCY) {
-          const chunk = rows.slice(i, i + CONCURRENCY);
-          await Promise.all(
-            chunk.map(async (row) => {
-              const currentState = row.cellStates[msg.columnId];
-              if (currentState === 'DONE' || currentState === 'RESTRICTED') return;
+          const chunk = rows
+            .slice(i, i + CONCURRENCY)
+            .filter((row) => {
+              const s = row.cellStates[msg.columnId];
+              return s !== 'DONE' && s !== 'RESTRICTED';
+            });
+          if (chunk.length === 0) continue;
 
+          const enriched = await Promise.all(
+            chunk.map(async (row) => {
               const result = await enricher.enrich({
                 tenantId: msg.tenantId,
                 sheetId: msg.sheetId,
@@ -129,8 +148,7 @@ export class EnrichWorkerRunner {
                 cells: row.cells,
                 dncFlag: row.dncFlag,
               });
-
-              const writeRes = await this.deps.rowStore.upsertEnrichedCell({
+              return {
                 jobId: msg.jobId,
                 tenantId: msg.tenantId,
                 sheetId: msg.sheetId,
@@ -139,12 +157,12 @@ export class EnrichWorkerRunner {
                 value: result.value,
                 state: result.state,
                 creditsToCharge: result.creditsToCharge,
-              });
-              if (writeRes.applied) {
-                this.metrics.p0Processed++;
-              }
+              };
             })
           );
+
+          const { appliedCount } = await this.deps.rowStore.upsertEnrichedBatch(enriched);
+          this.metrics.p0Processed += appliedCount;
         }
       },
     });
@@ -224,42 +242,46 @@ export class EnrichWorkerRunner {
             }
 
             const slice = rows.slice(i, i + BATCH);
-            await Promise.all(
-              slice.map(async (row) => {
-                // Fast-path idempotent skip (Edge Cases #1 & #3):
-                // If P0 already enriched this row during a scroll jump, skip without touching provider!
-                const existingState = row.cellStates[msg.columnId];
-                if (existingState === 'DONE' || existingState === 'RESTRICTED') {
-                  this.metrics.p2IdempotentSkipped++;
-                  return;
-                }
+            const toEnrich = [];
+            for (const row of slice) {
+              // Fast-path idempotent skip (Edge Cases #1 & #3):
+              // If P0 already enriched this row during a scroll jump, skip without touching provider!
+              const existingState = row.cellStates[msg.columnId];
+              if (existingState === 'DONE' || existingState === 'RESTRICTED') {
+                this.metrics.p2IdempotentSkipped++;
+              } else {
+                toEnrich.push(row);
+              }
+            }
 
-                const result = await enricher.enrich({
-                  tenantId: msg.tenantId,
-                  sheetId: msg.sheetId,
-                  rowId: row.rowId,
-                  cells: row.cells,
-                  dncFlag: row.dncFlag,
-                });
+            if (toEnrich.length > 0) {
+              const enriched = await Promise.all(
+                toEnrich.map(async (row) => {
+                  const result = await enricher.enrich({
+                    tenantId: msg.tenantId,
+                    sheetId: msg.sheetId,
+                    rowId: row.rowId,
+                    cells: row.cells,
+                    dncFlag: row.dncFlag,
+                  });
+                  return {
+                    jobId: msg.jobId,
+                    tenantId: msg.tenantId,
+                    sheetId: msg.sheetId,
+                    rowId: row.rowId,
+                    columnId: msg.columnId,
+                    value: result.value,
+                    state: result.state,
+                    creditsToCharge: result.creditsToCharge,
+                  };
+                })
+              );
 
-                const writeRes = await this.deps.rowStore.upsertEnrichedCell({
-                  jobId: msg.jobId,
-                  tenantId: msg.tenantId,
-                  sheetId: msg.sheetId,
-                  rowId: row.rowId,
-                  columnId: msg.columnId,
-                  value: result.value,
-                  state: result.state,
-                  creditsToCharge: result.creditsToCharge,
-                });
-
-                if (writeRes.applied) {
-                  this.metrics.p2Applied++;
-                } else {
-                  this.metrics.p2IdempotentSkipped++;
-                }
-              })
-            );
+              const { appliedCount, skippedCount } =
+                await this.deps.rowStore.upsertEnrichedBatch(enriched);
+              this.metrics.p2Applied += appliedCount;
+              this.metrics.p2IdempotentSkipped += skippedCount;
+            }
 
             await heartbeat();
           }
