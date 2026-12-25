@@ -82,7 +82,7 @@ const COMPANY_SUFFIXES = [
 ];
 
 /**
- * Generates deterministic ZoomInfo-like B2B rows as Postgres COPY text lines.
+ * Generates deterministic B2B contact & company rows as Postgres COPY text lines.
  * WHY COPY FROM STDIN instead of batched INSERTs?
  * COPY bypasses per-statement SQL parsing & planning and streams straight into heap pages,
  * ingesting 200,000 JSONB rows in ~3-6 seconds on a local M1 Pro.
@@ -136,7 +136,7 @@ async function main() {
   const client = await pool.connect();
 
   try {
-    console.log(`Seeding ${TOTAL_ROWS.toLocaleString()} ZoomInfo B2B rows (${UNIQUE_COMPANIES.toLocaleString()} unique companies)...`);
+    console.log(`Seeding ${TOTAL_ROWS.toLocaleString()} B2B rows (${UNIQUE_COMPANIES.toLocaleString()} unique companies)...`);
     const totalStart = performance.now();
 
     // Create a fresh B2B sheet

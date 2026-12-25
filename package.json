@@ -22,11 +22,13 @@
     "es:init": "tsx scripts/init-es-index.ts",
     "es:sync": "tsx scripts/sync-es-200k.ts",
     "es:bench": "tsx scripts/benchmark-search.ts",
+    "verify:step4": "tsx scripts/verify-step4.ts",
     "build:shared": "npm run -w @rsd/shared build",
     "typecheck": "npm run build:shared && npm run --workspaces --if-present typecheck"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
+    "ioredis": "^5.4.1",
     "pg": "^8.13.1",
     "pg-copy-streams": "^6.0.6"
   },
