@@ -28,6 +28,8 @@
     "verify:step7": "tsx scripts/verify-step7.ts",
     "api:dev": "tsx apps/api/src/index.ts",
     "workers:dev": "tsx apps/workers/src/index.ts",
+    "web:dev": "npm run -w @rsd/web dev",
+    "chaos:test": "tsx scripts/chaos-test.ts",
     "build:shared": "npm run -w @rsd/shared build",
     "typecheck": "npm run build:shared && npm run --workspaces --if-present typecheck"
   },
